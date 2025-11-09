@@ -36,6 +36,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -63,14 +64,32 @@ public class AuthorController {
 
 	/**
 	 * Busca y devuelve todos los autores que existen en la aplicacion.
+	 * Soporta filtros opcionales por cantidad de premios.
 	 *
+	 * Parámetros de filtro soportados:
+	 * - minPrizes: Cantidad mínima de premios (opcional)
+	 * - maxPrizes: Cantidad máxima de premios (opcional)
+	 *
+	 * @param minPrizes Cantidad mínima de premios a filtrar (opcional)
+	 * @param maxPrizes Cantidad máxima de premios a filtrar (opcional)
 	 * @return JSONArray {@link AuthorDetailDTO} - Los autores encontrados en la
 	 *         aplicación. Si no hay ninguno retorna una lista vacía.
 	 */
 	@GetMapping
 	@ResponseStatus(code = HttpStatus.OK)
-	public List<AuthorDetailDTO> findAll() {
-		List<AuthorEntity> authors = authorService.getAuthors();
+	public List<AuthorDetailDTO> findAll(
+			@RequestParam(required = false) Integer minPrizes,
+			@RequestParam(required = false) Integer maxPrizes) {
+
+		List<AuthorEntity> authors;
+
+		// Si hay filtros de premios
+		if (minPrizes != null || maxPrizes != null) {
+			authors = authorService.findAuthorsByPrizeCount(minPrizes, maxPrizes);
+		} else {
+			authors = authorService.getAuthors();
+		}
+
 		return modelMapper.map(authors, new TypeToken<List<AuthorDetailDTO>>() {
 		}.getType());
 	}

@@ -23,11 +23,15 @@ SOFTWARE.
 */
 package co.edu.uniandes.dse.bookstore.controllers;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
 
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,6 +40,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -63,14 +68,51 @@ public class BookController {
 
 	/**
 	 * Busca y devuelve todos los libros que existen en la aplicacion.
+	 * Soporta filtros opcionales por nombre de libro, nombre de autor y rango de fechas.
 	 *
+	 * Parámetros de filtro soportados:
+	 * - name: Filtra por nombre del libro (búsqueda parcial, case insensitive)
+	 * - authorName: Filtra por nombre del autor (búsqueda parcial, case insensitive)
+	 * - startDate: Fecha de inicio del rango de publicación (formato: yyyy-MM-dd)
+	 * - endDate: Fecha de fin del rango de publicación (formato: yyyy-MM-dd)
+	 *
+	 * @param name Nombre del libro a buscar (opcional)
+	 * @param authorName Nombre del autor a buscar (opcional)
+	 * @param startDate Fecha de inicio para filtro por fecha de publicación (opcional)
+	 * @param endDate Fecha de fin para filtro por fecha de publicación (opcional)
 	 * @return JSONArray {@link BookDetailDTO} - Los libros encontrados en la
 	 *         aplicación. Si no hay ninguno retorna una lista vacía.
 	 */
 	@GetMapping
 	@ResponseStatus(code = HttpStatus.OK)
-	public List<BookDetailDTO> findAll() {
-		List<BookEntity> books = bookService.getBooks();
+	public List<BookDetailDTO> findAll(
+			@RequestParam(required = false) String name,
+			@RequestParam(required = false) String authorName,
+			@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date startDate,
+			@RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date endDate) {
+
+		List<BookEntity> books;
+
+		// Si hay filtros de fecha
+		if (startDate != null && endDate != null) {
+			books = bookService.findBooksByDateRange(startDate, endDate);
+
+			// Aplicar filtros adicionales de nombre/autor si están presentes
+			if ((name != null && !name.trim().isEmpty()) || (authorName != null && !authorName.trim().isEmpty())) {
+				List<BookEntity> filteredBooks = bookService.findBooks(name, authorName);
+				// Intersección de los resultados
+				books.retainAll(filteredBooks);
+			}
+		}
+		// Si solo hay filtros de nombre/autor
+		else if ((name != null && !name.trim().isEmpty()) || (authorName != null && !authorName.trim().isEmpty())) {
+			books = bookService.findBooks(name, authorName);
+		}
+		// Sin filtros
+		else {
+			books = bookService.getBooks();
+		}
+
 		return modelMapper.map(books, new TypeToken<List<BookDetailDTO>>() {
 		}.getType());
 	}

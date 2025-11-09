@@ -85,6 +85,36 @@ public class AuthorService {
 	}
 
 	/**
+	 * Filtra autores por cantidad de premios recibidos
+	 *
+	 * @param minPrizes Cantidad mínima de premios (opcional)
+	 * @param maxPrizes Cantidad máxima de premios (opcional)
+	 * @return Lista de autores filtrados por cantidad de premios
+	 */
+	@Transactional
+	public List<AuthorEntity> findAuthorsByPrizeCount(Integer minPrizes, Integer maxPrizes) {
+		log.info("Inicia proceso de consultar autores por cantidad de premios - minPrizes: {}, maxPrizes: {}", minPrizes, maxPrizes);
+
+		// Si ambos filtros están presentes
+		if (minPrizes != null && maxPrizes != null) {
+			return authorRepository.findByPrizeCountBetween(minPrizes, maxPrizes);
+		}
+
+		// Si solo el mínimo está presente
+		if (minPrizes != null) {
+			return authorRepository.findByPrizeCountGreaterThanOrEqual(minPrizes);
+		}
+
+		// Si solo el máximo está presente
+		if (maxPrizes != null) {
+			return authorRepository.findByPrizeCountBetween(0, maxPrizes);
+		}
+
+		// Si no hay filtros, devolver todos los autores
+		return authorRepository.findAll();
+	}
+
+	/**
 	 * Obtiene los datos de una instancia de Author a partir de su ID.
 	 *
 	 * @param authorId Identificador de la instancia a consultar

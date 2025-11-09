@@ -93,6 +93,54 @@ public class BookService {
 	}
 
 	/**
+	 * Busca libros aplicando filtros opcionales por nombre de libro y/o autor
+	 *
+	 * @param bookName Nombre del libro a buscar (opcional)
+	 * @param authorName Nombre del autor a buscar (opcional)
+	 * @return Lista de libros que coinciden con los criterios de búsqueda
+	 */
+	@Transactional
+	public List<BookEntity> findBooks(String bookName, String authorName) {
+		log.info("Inicia proceso de consultar libros con filtros - bookName: {}, authorName: {}", bookName, authorName);
+
+		// Si ambos filtros están presentes
+		if (bookName != null && !bookName.trim().isEmpty() && authorName != null && !authorName.trim().isEmpty()) {
+			return bookRepository.findByNameAndAuthorNameContaining(bookName.trim(), authorName.trim());
+		}
+
+		// Si solo el nombre del libro está presente
+		if (bookName != null && !bookName.trim().isEmpty()) {
+			return bookRepository.findByNameContainingIgnoreCase(bookName.trim());
+		}
+
+		// Si solo el nombre del autor está presente
+		if (authorName != null && !authorName.trim().isEmpty()) {
+			return bookRepository.findByAuthorNameContaining(authorName.trim());
+		}
+
+		// Si no hay filtros, devolver todos los libros
+		return bookRepository.findAll();
+	}
+
+	/**
+	 * Busca libros por rango de fechas de publicación
+	 *
+	 * @param startDate Fecha de inicio del rango
+	 * @param endDate Fecha de fin del rango
+	 * @return Lista de libros publicados en el rango de fechas
+	 */
+	@Transactional
+	public List<BookEntity> findBooksByDateRange(java.util.Date startDate, java.util.Date endDate) {
+		log.info("Inicia proceso de consultar libros por rango de fechas - startDate: {}, endDate: {}", startDate, endDate);
+
+		if (startDate == null || endDate == null) {
+			throw new IllegalArgumentException("Start date and end date are required");
+		}
+
+		return bookRepository.findByPublishingDateBetween(startDate, endDate);
+	}
+
+	/**
 	 * Busca un libro por ID
 	 *
 	 * @param bookId El id del libro a buscar

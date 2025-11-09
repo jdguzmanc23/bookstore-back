@@ -24,7 +24,11 @@ SOFTWARE.
 
 package co.edu.uniandes.dse.bookstore.repositories;
 
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import co.edu.uniandes.dse.bookstore.entities.AuthorEntity;
@@ -39,4 +43,20 @@ import co.edu.uniandes.dse.bookstore.entities.AuthorEntity;
 @Repository
 public interface AuthorRepository extends JpaRepository<AuthorEntity, Long> {
 
+	/**
+	 * Find authors with a prize count between min and max (inclusive)
+	 * @param minPrizes Minimum number of prizes
+	 * @param maxPrizes Maximum number of prizes
+	 * @return List of authors with prize count in the specified range
+	 */
+	@Query("SELECT a FROM AuthorEntity a WHERE SIZE(a.prizes) BETWEEN :minPrizes AND :maxPrizes")
+	List<AuthorEntity> findByPrizeCountBetween(@Param("minPrizes") int minPrizes, @Param("maxPrizes") int maxPrizes);
+
+	/**
+	 * Find authors with at least a certain number of prizes
+	 * @param minPrizes Minimum number of prizes
+	 * @return List of authors with at least minPrizes prizes
+	 */
+	@Query("SELECT a FROM AuthorEntity a WHERE SIZE(a.prizes) >= :minPrizes")
+	List<AuthorEntity> findByPrizeCountGreaterThanOrEqual(@Param("minPrizes") int minPrizes);
 }
